@@ -98,3 +98,4 @@ jobs:
       - name: Log fallback
         if: ${{ secrets.SLACK_WEBHOOK_URL == '' }}
         run: echo "Slack webhook not configured; pipeline finished with ${{ job.status }}"
+

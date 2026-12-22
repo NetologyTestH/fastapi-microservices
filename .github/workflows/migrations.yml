@@ -1,0 +1,28 @@
+name: Database migrations
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    name: Apply DB migrations
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Apply ToDo migrations (dry-run, tmp DB)
+        run: |
+          python migrations/migrate.py todo_app /tmp/todo_test.db
+
+      - name: Apply Short URL migrations (dry-run, tmp DB)
+        run: |
+          python migrations/migrate.py shorturl_app /tmp/shorturl_test.db

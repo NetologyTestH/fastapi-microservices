@@ -1,0 +1,33 @@
+name: Notify on pipeline status
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+
+jobs:
+  notify:
+    name: Send status notification
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check conclusion
+        id: result
+        run: |
+          echo "conclusion=${{ github.event.workflow_run.conclusion }}" >> $GITHUB_OUTPUT
+
+      - name: Send notification (Slack)
+        if: ${{ env.SLACK_WEBHOOK_URL != '' }}
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          STATUS="SUCCESS"
+          if [ "${{ steps.result.outputs.conclusion }}" != "success" ]; then
+            STATUS="FAILED"
+          fi
+          curl -X POST -H "Content-type: application/json" \
+            --data "{\"text\":\"Pipeline '${{ github.event.workflow_run.name }}' on ${{ github.event.workflow_run.head_branch }}: $STATUS\"}" \
+            "$SLACK_WEBHOOK_URL"
+
+      - name: Send notification (Email fallback via repo variables)
+        if: ${{ env.EMAIL_SMTP_USER == '' || env.EMAIL_SMTP_PASS == '' }}
+        run: echo "Email notification not configured. Set EMAIL_SMTP_USER, EMAIL_SMTP_PASS, EMAIL_TO secrets."

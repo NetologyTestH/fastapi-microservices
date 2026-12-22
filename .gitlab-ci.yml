@@ -1,0 +1,45 @@
+stages:
+  - install
+  - test
+  - build
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+
+cache:
+  paths:
+    - .cache/pip
+
+.install: &install
+  image: python:3.12-slim
+  stage: install
+  script:
+    - pip install --no-cache-dir -r todo_app/requirements.txt -r shorturl_app/requirements.txt -r requirements-dev.txt
+
+.test: &test
+  image: python:3.12-slim
+  stage: test
+  script:
+    - cd todo_app && python -m pytest tests/ -v
+    - cd ../shorturl_app && python -m pytest tests/ -v
+
+todo-tests:
+  <<: *install
+  stage: test
+  script:
+    - cd todo_app && python -m pytest tests/ -v
+
+shorturl-tests:
+  <<: *install
+  stage: test
+  script:
+    - cd shorturl_app && python -m pytest tests/ -v
+
+docker-build:
+  image: docker:24-dind
+  stage: build
+  services:
+    - docker:24-dind
+  script:
+    - docker build -t todo-service:$CI_COMMIT_SHORT_SHA todo_app/
+    - docker build -t shorturl-service:$CI_COMMIT_SHORT_SHA shorturl_app/

@@ -1,0 +1,62 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build artifacts and create GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r todo_app/requirements.txt -r shorturl_app/requirements.txt -r requirements-dev.txt
+
+      - name: Run ToDo tests
+        working-directory: todo_app
+        run: python -m pytest tests/ -v
+
+      - name: Run Short URL tests
+        working-directory: shorturl_app
+        run: python -m pytest tests/ -v
+
+      - name: Create build artifacts
+        run: |
+          mkdir -p dist
+          tar -czf dist/todo_app-${{ github.ref_name }}.tar.gz todo_app requirements-dev.txt
+          tar -czf dist/shorturl_app-${{ github.ref_name }}.tar.gz shorturl_app requirements-dev.txt
+          sha256sum dist/* > dist/SHA256SUMS.txt
+
+      - name: Generate changelog
+        id: changelog
+        run: |
+          PREVIOUS_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
+          if [ -n "$PREVIOUS_TAG" ]; then
+            git log --pretty=format:"- %s (%h)" "$PREVIOUS_TAG"..HEAD > CHANGELOG.md
+          else
+            git log --pretty=format:"- %s (%h)" HEAD > CHANGELOG.md
+          fi
+          cat CHANGELOG.md
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Release ${{ github.ref_name }}
+          body_path: CHANGELOG.md
+          files: dist/*
+          generate_release_notes: false

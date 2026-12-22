@@ -1,0 +1,51 @@
+version: 2.1
+
+jobs:
+  test:
+    docker:
+      - image: cimg/python:3.12
+    steps:
+      - checkout
+      - restore_cache:
+          keys:
+            - deps-{{ checksum "todo_app/requirements.txt" }}-{{ checksum "shorturl_app/requirements.txt" }}-{{ checksum "requirements-dev.txt" }}
+      - run:
+          name: Install dependencies
+          command: |
+            pip install --upgrade pip
+            pip install -r todo_app/requirements.txt -r shorturl_app/requirements.txt -r requirements-dev.txt
+      - run:
+          name: Run ToDo tests
+          command: |
+            cd todo_app && python -m pytest tests/ -v
+      - run:
+          name: Run Short URL tests
+          command: |
+            cd shorturl_app && python -m pytest tests/ -v
+      - save_cache:
+          key: deps-{{ checksum "todo_app/requirements.txt" }}-{{ checksum "shorturl_app/requirements.txt" }}-{{ checksum "requirements-dev.txt" }}
+          paths:
+            - /home/circleci/.cache/pip
+
+  deploy:
+    docker:
+      - image: cibuilds/heroku:latest
+    steps:
+      - checkout
+      - run:
+          name: Deploy to Heroku
+          command: |
+            heroku container:push --app "$HEROKU_APP_NAME" web
+            heroku container:release web --app "$HEROKU_APP_NAME"
+
+workflows:
+  version: 2
+  ci-cd:
+    jobs:
+      - test
+      - deploy:
+          requires:
+            - test
+          filters:
+            branches:
+              only: main

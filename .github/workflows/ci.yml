@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint:
+    name: Stage 1 — Lint & static analysis
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install tools
+        run: pip install ruff bandit
+
+      - name: Ruff lint
+        run: ruff check todo_app shorturl_app --output-format=github
+
+      - name: Bandit security scan
+        run: bandit -r todo_app/main.py shorturl_app/main.py -ll
+
+  test:
+    name: Stage 2 — Unit tests
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: |
+            todo_app/requirements.txt
+            shorturl_app/requirements.txt
+            requirements-dev.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r todo_app/requirements.txt -r shorturl_app/requirements.txt -r requirements-dev.txt
+
+      - name: Run ToDo tests
+        working-directory: todo_app
+        run: python -m pytest tests/ -v
+
+      - name: Run Short URL tests
+        working-directory: shorturl_app
+        run: python -m pytest tests/ -v
+
+  docker-build:
+    name: Stage 3 — Docker build
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build ToDo image
+        run: docker build -t todo-service:ci todo_app/
+
+      - name: Build Short URL image
+        run: docker build -t shorturl-service:ci shorturl_app/
+
+      - name: Verify image contents
+        run: |
+          docker run --rm --entrypoint ls todo-service:ci /app
+          docker run --rm --entrypoint ls shorturl-service:ci /app

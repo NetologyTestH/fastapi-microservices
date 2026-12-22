@@ -5,8 +5,8 @@ import string
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
-from starlette.responses import RedirectResponse
 from pydantic import BaseModel, HttpUrl
+from starlette.responses import RedirectResponse
 
 DB_DIR = os.environ.get("DB_DIR", "/app/data")
 DB_PATH = os.path.join(DB_DIR, "shorturls.db")

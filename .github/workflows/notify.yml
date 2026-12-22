@@ -2,7 +2,7 @@ name: Notify on pipeline status
 
 on:
   workflow_run:
-    workflows: ["CI"]
+    workflows: ["CI", "Release"]
     types: [completed]
 
 jobs:

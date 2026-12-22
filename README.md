@@ -60,6 +60,30 @@
 
 ---
 
+## Сборка и публикация образов
+
+```bash
+docker build -t sekretexpert/todo-service:latest todo_app/
+docker build -t sekretexpert/shorturl-service:latest shorturl_app/
+
+docker push sekretexpert/todo-service:latest
+docker push sekretexpert/shorturl-service:latest
+```
+
+Опубликованные образы:
+
+- ToDo-сервис: https://hub.docker.com/r/sekretexpert/todo-service
+- Сервис сокращения URL: https://hub.docker.com/r/sekretexpert/shorturl-service
+
+Запуск опубликованных образов:
+
+```bash
+docker run -d -p 8000:80 -v todo_data:/app/data sekretexpert/todo-service:latest
+docker run -d -p 8001:80 -v shorturl_data:/app/data sekretexpert/shorturl-service:latest
+```
+
+---
+
 ## Запуск локально (без Docker)
 
 ### 1. ToDo-сервис
@@ -82,31 +106,10 @@ uvicorn main:app --reload --port 8001
 
 ---
 
-## Запуск через Docker
+## Тестирование и перезапуск
 
-### Сборка образов
-
-```bash
-docker build -t todo-service:latest todo_app/
-docker build -t shorturl-service:latest shorturl_app/
-```
-
-### Создание именованных томов (однократно)
-
-```bash
-docker volume create todo_data
-docker volume create shorturl_data
-```
-
-### Запуск контейнеров
-
-```bash
-docker run -d -p 8000:80 -v todo_data:/app/data todo-service:latest
-docker run -d -p 8001:80 -v shorturl_data:/app/data shorturl-service:latest
-```
-
-Благодаря тому, что файл базы данных лежит в томе, данные сохраняются после
-перезапуска контейнера (`docker restart <id>`).
+Тома `todo_data` и `shorturl_data` хранят базы данных вне контейнера, поэтому данные
+сохраняются после `docker restart <id>` или полного пересоздания контейнера.
 
 ---
 
